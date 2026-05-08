@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ScreenSense Widget</title>
+    <link rel="stylesheet" href="./widget.css" />
+  </head>
+  <body>
+    <main id="widget" class="widget expanded">
+      <section class="expanded-view" aria-label="ScreenSense daily summary">
+        <header class="widget-header drag-region">
+          <div>
+            <p class="eyebrow">Today</p>
+            <h1 id="total-time">0m</h1>
+          </div>
+          <div class="header-actions no-drag">
+            <button id="pause-toggle" class="icon-button" type="button" title="Pause tracking" aria-label="Pause tracking">
+              <span id="pause-icon">II</span>
+            </button>
+            <button id="collapse-toggle" class="icon-button" type="button" title="Collapse widget" aria-label="Collapse widget">
+              <span>_</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="current-row">
+          <span id="current-dot" class="category-dot neutral"></span>
+          <div>
+            <p class="label">Current</p>
+            <p id="current-app" class="current-app">Waiting for activity</p>
+            <p id="current-duration" class="current-duration">0s current session</p>
+          </div>
+        </div>
+
+        <section class="top-list" aria-label="Top activities">
+          <p class="label top-label">Top today</p>
+          <div id="top-items"></div>
+        </section>
+
+        <section class="split" aria-label="Category split">
+          <div class="split-bar">
+            <span id="productive-bar" class="productive"></span>
+            <span id="neutral-bar" class="neutral"></span>
+            <span id="distracting-bar" class="distracting"></span>
+          </div>
+          <div class="split-labels">
+            <span id="productive-label">0% productive</span>
+            <span id="distracting-label">0% distracting</span>
+          </div>
+        </section>
+      </section>
+
+      <section class="collapsed-view drag-region" aria-label="ScreenSense collapsed summary">
+        <span id="collapsed-dot" class="category-dot neutral"></span>
+        <span id="collapsed-app">Waiting for activity</span>
+        <span id="collapsed-duration">0s</span>
+        <button id="collapsed-expand" class="collapsed-button no-drag" type="button" title="Expand widget" aria-label="Expand widget">+</button>
+      </section>
+    </main>
+
+    <script src="./widget.js"></script>
+  </body>
+</html>

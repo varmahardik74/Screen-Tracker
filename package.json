@@ -1,0 +1,22 @@
+{
+  "name": "screensense",
+  "version": "0.1.0",
+  "description": "Local-first desktop screen-time tracker for Windows",
+  "main": "main.js",
+  "scripts": {
+    "start": "set ELECTRON_RUN_AS_NODE=& electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^27.0.0",
+    "electron-builder": "^23.0.0"
+  },
+  "build": {
+    "appId": "com.screensense.app",
+    "productName": "ScreenSense",
+    "files": [
+      "**/*"
+    ],
+    "asar": false
+  }
+}
