@@ -1750,3 +1750,39 @@ For Phase 4, this file should be updated with:
 // Some of my doubt 
 > Where is the process data is being stored or all the data like if i want to review yesterdays log how can see it how is the storage or database build or managed ??
 >
+
+---
+
+## GitHub Push Record - Phase 3
+
+Date: 2026-05-09
+
+Current project stage: Phase 3
+
+Repository:
+
+- `https://github.com/varmahardik74/Screen-Tracker.git`
+
+Branch details:
+
+- Local branch: `phase3`
+- GitHub branch: `main`
+- Tracking relationship: local `phase3` tracks `origin/main`
+
+Push status:
+
+- The current Phase 3 codebase was pushed to GitHub successfully.
+- The pushed branch on GitHub is `main`.
+- Commit pushed before the README update: `2b2436c` (`Prepare project for GitHub push`)
+
+Large file cleanup done before push:
+
+- `node_modules/` was removed from Git tracking.
+- Old Git history was rewritten to remove committed dependency files.
+- The oversized Electron binary under `node_modules/electron/dist/electron.exe` was kept out of Git.
+- `node_modules/` remains available locally but is ignored by `.gitignore`.
+
+Reason:
+
+- GitHub blocks files larger than 100 MB.
+- Dependencies should be restored with `npm install` from `package.json` and `package-lock.json`, not committed to the repository.
