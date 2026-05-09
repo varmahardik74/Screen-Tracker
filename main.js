@@ -23,6 +23,7 @@ let trayController = null;
 let writer = null;
 let aggregator = null;
 let categoriser = null;
+let categoryRulesWatch = null;
 let settingsStore = null;
 let isPaused = false;
 let isQuitting = false;
@@ -165,6 +166,14 @@ function createRuntimeServices() {
     userRulesPath: path.join(userDataDir, 'user_categories.json')
   });
 
+  categoryRulesWatch = categoriser.watchUserRules({
+    onReload: () => logInfo('category-rules-reloaded', { timestamp: Date.now() }),
+    onError: (error) => logError('category-rules-watch-error', {
+      timestamp: Date.now(),
+      error: error && error.message ? error.message : 'unknown'
+    })
+  });
+
   writer.scheduleFlush(settings.flush_interval_ms);
   rolloverWatch = startRolloverWatch({ writer, aggregator });
 }
@@ -267,6 +276,11 @@ function shutdownRuntimeServices() {
   if (trayController) {
     trayController.destroy();
     trayController = null;
+  }
+
+  if (categoryRulesWatch) {
+    categoryRulesWatch.stop();
+    categoryRulesWatch = null;
   }
 
   if (aggregator && writer) {

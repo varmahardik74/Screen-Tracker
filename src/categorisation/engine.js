@@ -41,6 +41,8 @@ function ensureUserRulesFile(userRulesPath) {
 function createCategoriser({ defaultRulesPath, userRulesPath }) {
   const defaultRules = readJsonFile(defaultRulesPath, { domains: {}, processes: {} });
   let userRules = {};
+  let userRulesWatcher = null;
+  let reloadTimer = null;
 
   function reloadUserRules() {
     ensureUserRulesFile(userRulesPath);
@@ -67,11 +69,57 @@ function createCategoriser({ defaultRulesPath, userRulesPath }) {
     return 'neutral';
   }
 
+  function stopWatchingUserRules() {
+    if (reloadTimer) {
+      clearTimeout(reloadTimer);
+      reloadTimer = null;
+    }
+
+    if (userRulesWatcher) {
+      userRulesWatcher.close();
+      userRulesWatcher = null;
+    }
+  }
+
+  function watchUserRules({ debounceMs = 250, onReload, onError } = {}) {
+    stopWatchingUserRules();
+    ensureUserRulesFile(userRulesPath);
+
+    try {
+      const userRulesDir = path.dirname(userRulesPath);
+      const userRulesFile = path.basename(userRulesPath).toLowerCase();
+
+      userRulesWatcher = fs.watch(userRulesDir, (_eventType, filename) => {
+        if (filename && String(filename).toLowerCase() !== userRulesFile) return;
+
+        if (reloadTimer) clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => {
+          reloadTimer = null;
+
+          try {
+            reloadUserRules();
+            if (typeof onReload === 'function') onReload();
+          } catch (error) {
+            if (typeof onError === 'function') onError(error);
+          }
+        }, debounceMs);
+      });
+    } catch (error) {
+      if (typeof onError === 'function') onError(error);
+    }
+
+    return {
+      stop: stopWatchingUserRules
+    };
+  }
+
   reloadUserRules();
 
   return {
     categorise,
-    reloadUserRules
+    reloadUserRules,
+    watchUserRules,
+    stopWatchingUserRules
   };
 }
 

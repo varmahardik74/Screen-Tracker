@@ -15,9 +15,10 @@ Going forward, every new phase or meaningful change should update this file befo
 | Phase 1 | Complete |
 | Phase 2 | Complete |
 | Phase 3 | Complete |
+| Phase 3.5 | Started: browser categorisation and user-rule reload stabilisation complete |
 | Current app behavior | Electron app launches a floating widget, polls active Windows foreground app, parses/categorises activity, accumulates time, pushes live stats to the widget, and writes closed sessions to local JSON |
 
-Important note: This log now covers everything actually built so far: the starting scaffold, Phase 1, Phase 2, and Phase 3.
+Important note: This log now covers everything actually built so far: the starting scaffold, Phase 1, Phase 2, Phase 3, and the first Phase 3.5 stabilisation pass.
 
 ---
 
@@ -1362,6 +1363,205 @@ Checks performed:
 
 ---
 
+## Phase 3.5: Browser Categorisation And Rule Reload Stabilisation
+
+### Goal
+
+Start the stabilisation pass before Phase 4 packaging.
+
+The first priority was fixing what the widget screenshots showed:
+
+- Chrome time was being grouped as `Google Chrome`.
+- The domain was often `null`.
+- Chrome therefore fell back to the `chrome` process rule, which is `neutral`.
+- Learning sites such as `100x.dev` should count as `productive`.
+
+### What The Screenshots Showed
+
+The widget showed:
+
+```text
+Today: 25m
+Top today:
+Google Chrome: 19m
+VS Code: 5m
+23% productive
+0% distracting
+```
+
+The terminal logs showed many closed sessions like:
+
+```json
+{"appName":"Google Chrome","domain":null,"category":"neutral"}
+```
+
+This confirmed the problem was not the widget drawing the wrong colour. The parser was not identifying the current browser site, so the categoriser only saw the browser process.
+
+### Important Clarification
+
+ScreenSense currently identifies browser activity from the active window title.
+
+It does not yet read the real address-bar URL from Chrome, Edge, Brave, or Firefox. That means sites must be detectable from title keywords unless the browser URL extraction feature is added later.
+
+For v1 stabilisation, the practical fix is:
+
+1. Add known learning/dev site title keywords to the parser.
+2. Add those domains to `default_categories.json`.
+3. Make `user_categories.json` reload while the app runs, so custom fixes do not require restart.
+
+### Files Changed
+
+#### 1. `src/tracker/parser.js`
+
+Added browser-title keyword detection for learning sites:
+
+```text
+100x.dev
+100xdevs
+100x
+freeCodeCamp
+Frontend Masters
+Udemy
+Coursera
+```
+
+These now map to domains such as:
+
+```text
+100x.dev
+freecodecamp.org
+frontendmasters.com
+udemy.com
+coursera.org
+```
+
+Why this matters:
+
+If Chrome's active window title is something like:
+
+```text
+100xDevs - Google Chrome
+```
+
+the parser now returns:
+
+```json
+{
+  "appName": "Google Chrome",
+  "domain": "100x.dev"
+}
+```
+
+#### 2. `resources/default_categories.json`
+
+Added productive defaults:
+
+```json
+"100x.dev": "productive",
+"freecodecamp.org": "productive",
+"frontendmasters.com": "productive",
+"udemy.com": "productive",
+"coursera.org": "productive"
+```
+
+Why this matters:
+
+Once the parser recognises a learning site domain, the categoriser can classify it as `productive` instead of falling back to neutral Chrome time.
+
+#### 3. `src/categorisation/engine.js`
+
+Added user-rule watching.
+
+New methods:
+
+```js
+watchUserRules()
+stopWatchingUserRules()
+```
+
+Behavior:
+
+- Ensures `%APPDATA%/ScreenSense/user_categories.json` exists.
+- Watches the containing directory for changes to that file.
+- Debounces reloads.
+- Calls `reloadUserRules()` after edits.
+
+Why this matters:
+
+If a site is miscategorised, the user can add an override like:
+
+```json
+{
+  "100x.dev": "productive",
+  "youtube.com": "productive"
+}
+```
+
+and the app can apply that change without a restart.
+
+#### 4. `main.js`
+
+Wired the categoriser watcher into runtime startup and shutdown.
+
+On startup:
+
+```text
+category-rules-reloaded
+```
+
+is logged when the user category file reloads.
+
+On shutdown:
+
+The watcher is stopped so no file watcher remains open after quit.
+
+### Verification
+
+Syntax checks passed:
+
+```text
+node --check main.js
+node --check src/tracker/parser.js
+node --check src/categorisation/engine.js
+```
+
+Parser test:
+
+```text
+100xDevs - Google Chrome -> domain: 100x.dev
+100x.dev - Google Chrome -> domain: 100x.dev
+Frontend Masters - Google Chrome -> domain: frontendmasters.com
+Udemy - Google Chrome -> domain: udemy.com
+```
+
+Categoriser test:
+
+```json
+{
+  "domain": "100x.dev",
+  "category": "productive"
+}
+```
+
+User-rule watcher test:
+
+```text
+reloaded distracting
+```
+
+This confirmed that editing a watched user rules file can reload category rules while the app is running.
+
+### Remaining Phase 3.5 Work
+
+- Manual `npm start` widget check after the parser/category changes.
+- Confirm that a focused `100x.dev` Chrome tab appears as productive in the widget.
+- Decide whether to add real browser URL extraction in v1 or keep title-based detection for now.
+- Add settings reload watcher for `settings.json`.
+- Add idle/lock detection or explicitly move it to the next stabilisation pass.
+- Reduce noisy terminal logging before packaging.
+
+---
+
 ## Current Runtime Data Flow
 
 Here is what happens while ScreenSense runs:
@@ -1541,3 +1741,12 @@ For Phase 4, this file should be updated with:
 - Settings reload behavior.
 - Category override verification.
 - Performance checks and packaging limitations.
+
+
+// Some observations form user side:
+> How do you indentify/differecitates what app/window is productive and what not 
+> Can you load the currently runninng websites form chorme or any other browser like if i am using website called 100x.dev for learning web-dev so it should be considered in the productive section but right now it is marked in the yellow section 
+
+// Some of my doubt 
+> Where is the process data is being stored or all the data like if i want to review yesterdays log how can see it how is the storage or database build or managed ??
+>
